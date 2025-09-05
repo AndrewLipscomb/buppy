@@ -25,39 +25,25 @@ pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> VariableValue {
     assert_eq!(pair.as_rule(), Rule::value_or_var);
     let inner = pair.into_inner().next().expect("No variable or var");
     match inner.as_rule() {
-        Rule::ident => {
-            VariableValue::VariableReference(
-                 inner.as_str().trim().to_string(),
-            )
-        }
-        Rule::variable => {
-            VariableValue::VariableReference(
-                parse_variable_identifier(inner)
-            )
-        }
-        Rule::string => {
-            parse_string(inner)
-        }
-        Rule::float => {
-            VariableValue::Float(
-                inner
-                    .as_str()
-                    .trim()
-                    .to_string()
-                    .parse::<f64>()
-                    .expect("dindn't parse"),
-            )
-        }
-        Rule::integer => {
-            VariableValue::Integer(
-                inner
-                    .as_str()
-                    .trim()
-                    .to_string()
-                    .parse::<i64>()
-                    .expect("dindn't parse"),
-            )
-        }
+        Rule::ident => VariableValue::VariableReference(inner.as_str().trim().to_string()),
+        Rule::variable => VariableValue::VariableReference(parse_variable_identifier(inner)),
+        Rule::string => parse_string(inner),
+        Rule::float => VariableValue::Float(
+            inner
+                .as_str()
+                .trim()
+                .to_string()
+                .parse::<f64>()
+                .expect("dindn't parse"),
+        ),
+        Rule::integer => VariableValue::Integer(
+            inner
+                .as_str()
+                .trim()
+                .to_string()
+                .parse::<i64>()
+                .expect("dindn't parse"),
+        ),
         Rule::map => VariableValue::Map(parse_map(inner)),
         _ => {
             dbg!(inner);
@@ -72,18 +58,28 @@ pub struct VariableDecl {
     pub value: VariableValue,
 }
 
-
 pub fn parse_variable_identifier<'a>(pair: Pair<'a, Rule>) -> String {
     assert_eq!(pair.as_rule(), Rule::variable);
-    let inner = pair.into_inner().next().expect("Variable does not have inner");
+    let inner = pair
+        .into_inner()
+        .next()
+        .expect("Variable does not have inner");
     inner.as_str().trim().to_string()
 }
 
 pub fn parse_variable<'a>(pair: Pair<'a, Rule>) -> VariableDecl {
     assert_eq!(pair.as_rule(), Rule::variable_decl);
     let mut pair_inner = pair.into_inner().into_iter();
-    let name = parse_variable_identifier(pair_inner.next().expect("variable_decl did not have variable"));
-    let value = parse_variable_value(pair_inner.next().expect("variable_decl did not have variable"));
+    let name = parse_variable_identifier(
+        pair_inner
+            .next()
+            .expect("variable_decl did not have variable"),
+    );
+    let value = parse_variable_value(
+        pair_inner
+            .next()
+            .expect("variable_decl did not have variable"),
+    );
     VariableDecl { name, value }
 }
 

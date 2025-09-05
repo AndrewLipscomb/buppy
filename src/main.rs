@@ -5,7 +5,7 @@ mod variables;
 use pest::{Parser, iterators::Pair};
 use pest_derive::Parser;
 
-use crate::variables::{parse_variable, parse_variable_value, VariableMap, VariableValue};
+use crate::variables::{VariableMap, VariableValue, parse_variable, parse_variable_value};
 
 #[derive(Parser)]
 #[grammar = "dsl.pest"] // grammar file included below
@@ -51,15 +51,18 @@ fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileDesc {
                                 match inner.as_rule() {
                                     Rule::owner => {
                                         owner =
-                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
+                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                                .into()
                                     }
                                     Rule::group => {
                                         group =
-                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
+                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                                .into()
                                     }
                                     Rule::mode => {
                                         mode =
-                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
+                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                                .into()
                                     }
                                     _ => {
                                         dbg!(inner);
@@ -119,10 +122,10 @@ fn main() {
 
     for inner in parsed.into_inner() {
         match inner.as_rule() {
-            Rule::variable_decl => { 
+            Rule::variable_decl => {
                 let variable = parse_variable(inner);
                 variable_map.insert(variable.name, variable.value);
-            },
+            }
             Rule::file_decl => file = Some(parse_file(inner)),
             Rule::EOI => {}
             _ => {
