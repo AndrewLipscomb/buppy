@@ -5,7 +5,7 @@ mod variables;
 use pest::{Parser, iterators::Pair};
 use pest_derive::Parser;
 
-use crate::variables::{VariableMap, VariableValue, parse_variable_value};
+use crate::variables::{parse_variable, parse_variable_value, VariableMap, VariableValue};
 
 #[derive(Parser)]
 #[grammar = "dsl.pest"] // grammar file included below
@@ -26,29 +26,6 @@ struct FileDesc {
     mode: Option<VariableValue>,
 }
 
-#[derive(Debug)]
-pub struct VariableDecl {
-    pub name: String,
-    pub value: VariableValue,
-}
-
-fn parse_variable<'a>(pair: Pair<'a, Rule>) -> VariableDecl {
-    let mut name = String::new();
-    let mut value = VariableValue::Invalid;
-    for inner in pair.into_inner() {
-        match inner.as_rule() {
-            Rule::variable => name = inner.as_str().trim().to_string(),
-            Rule::value_or_var => value = parse_variable_value(inner).expect("Didn't parse"),
-            _ => {
-                dbg!(inner);
-                panic!("Unexpected rule");
-            }
-        }
-    }
-
-    VariableDecl { name, value }
-}
-
 fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileDesc {
     let mut ensure = None;
     let mut filename = None;
@@ -67,22 +44,22 @@ fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileDesc {
                 for inner in inner.into_inner() {
                     match inner.as_rule() {
                         Rule::ensure => {
-                            ensure = parse_variable_value(inner.into_inner().next().unwrap())
+                            ensure = parse_variable_value(inner.into_inner().next().unwrap()).into()
                         }
                         Rule::file_prop => {
                             for inner in inner.into_inner() {
                                 match inner.as_rule() {
                                     Rule::owner => {
                                         owner =
-                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
                                     }
                                     Rule::group => {
                                         group =
-                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
                                     }
                                     Rule::mode => {
                                         mode =
-                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                            parse_variable_value(inner.into_inner().next().unwrap()).into()
                                     }
                                     _ => {
                                         dbg!(inner);
@@ -136,12 +113,16 @@ fn main() {
         .next()
         .unwrap();
 
-    let mut variable = None;
+    let mut variable_map = VariableMap::new();
+
     let mut file = None;
 
     for inner in parsed.into_inner() {
         match inner.as_rule() {
-            Rule::variable_decl => variable = Some(parse_variable(inner)),
+            Rule::variable_decl => { 
+                let variable = parse_variable(inner);
+                variable_map.insert(variable.name, variable.value);
+            },
             Rule::file_decl => file = Some(parse_file(inner)),
             Rule::EOI => {}
             _ => {
@@ -150,6 +131,6 @@ fn main() {
         }
     }
 
-    dbg!(variable);
+    dbg!(variable_map);
     dbg!(file);
 }

@@ -21,59 +21,70 @@ pub enum VariableValue {
     Map(VariableMap),
 }
 
-pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> Option<VariableValue> {
+pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> VariableValue {
     assert_eq!(pair.as_rule(), Rule::value_or_var);
-    for inner in pair.into_inner() {
-        match inner.as_rule() {
-            Rule::value_or_var => {
-                for inner in inner.into_inner() {
-                    let parsed = parse_variable_value(inner);
-                    if parsed.is_some() {
-                        return parsed;
-                    }
-                }
-            }
-            Rule::ident => {
-                return Some(VariableValue::VariableReference(
-                    inner.as_str().trim().to_string(),
-                ));
-            }
-            Rule::variable => {
-                return Some(VariableValue::VariableReference(
-                    inner.as_str().trim().to_string(),
-                ));
-            }
-            Rule::string => {
-                return Some(parse_string(inner));
-            }
-            Rule::float => {
-                return Some(VariableValue::Float(
-                    inner
-                        .as_str()
-                        .trim()
-                        .to_string()
-                        .parse::<f64>()
-                        .expect("dindn't parse"),
-                ));
-            }
-            Rule::integer => {
-                return Some(VariableValue::Integer(
-                    inner
-                        .as_str()
-                        .trim()
-                        .to_string()
-                        .parse::<i64>()
-                        .expect("dindn't parse"),
-                ));
-            }
-            Rule::map => return Some(VariableValue::Map(parse_map(inner))),
-            _ => {
-                dbg!(inner);
-                panic!("Looking at something I don't expect");
-            }
+    let inner = pair.into_inner().next().expect("No variable or var");
+    match inner.as_rule() {
+        Rule::ident => {
+            VariableValue::VariableReference(
+                 inner.as_str().trim().to_string(),
+            )
+        }
+        Rule::variable => {
+            VariableValue::VariableReference(
+                parse_variable_identifier(inner)
+            )
+        }
+        Rule::string => {
+            parse_string(inner)
+        }
+        Rule::float => {
+            VariableValue::Float(
+                inner
+                    .as_str()
+                    .trim()
+                    .to_string()
+                    .parse::<f64>()
+                    .expect("dindn't parse"),
+            )
+        }
+        Rule::integer => {
+            VariableValue::Integer(
+                inner
+                    .as_str()
+                    .trim()
+                    .to_string()
+                    .parse::<i64>()
+                    .expect("dindn't parse"),
+            )
+        }
+        Rule::map => VariableValue::Map(parse_map(inner)),
+        _ => {
+            dbg!(inner);
+            panic!("Looking at something I don't expect");
         }
     }
-    None
+}
+
+#[derive(Debug)]
+pub struct VariableDecl {
+    pub name: String,
+    pub value: VariableValue,
+}
+
+
+pub fn parse_variable_identifier<'a>(pair: Pair<'a, Rule>) -> String {
+    assert_eq!(pair.as_rule(), Rule::variable);
+    let inner = pair.into_inner().next().expect("Variable does not have inner");
+    inner.as_str().trim().to_string()
+}
+
+pub fn parse_variable<'a>(pair: Pair<'a, Rule>) -> VariableDecl {
+    assert_eq!(pair.as_rule(), Rule::variable_decl);
+    let mut pair_inner = pair.into_inner().into_iter();
+    let name = parse_variable_identifier(pair_inner.next().expect("variable_decl did not have variable"));
+    let value = parse_variable_value(pair_inner.next().expect("variable_decl did not have variable"));
+    VariableDecl { name, value }
 }
 
 pub fn parse_map<'a>(pair: Pair<'a, Rule>) -> VariableMap {
@@ -94,7 +105,7 @@ pub fn parse_map<'a>(pair: Pair<'a, Rule>) -> VariableMap {
             let map_value = map_item_iter.next().expect("No map value");
             assert_eq!(map_value.as_rule(), Rule::value_or_var);
             let map_key = map_key.as_str().to_string();
-            let map_value = parse_variable_value(map_value).expect("No map value");
+            let map_value = parse_variable_value(map_value);
             map.insert(map_key, map_value);
         }
     }
