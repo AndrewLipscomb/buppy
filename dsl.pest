@@ -1,0 +1,47 @@
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+
+program     = { SOI ~ statement* ~ EOI }
+statement   = _{ variable_decl | file_decl }
+variable_decl = { variable ~ "=" ~ value_or_var }
+file_decl  = {  "file" ~ "{" ~ filename ~ ":" ~ file_body ~ "}"  }
+file_body  = { ensure ~ (file_prop)* }
+file_prop  = { owner | group | mode }
+filename  = { variable }
+ensure    = { "ensure" ~ "=>" ~ value_or_var ~ "," }
+owner      = { _key_owner  ~ "=>" ~ value_or_var ~ "," }
+group      = { _key_group  ~ "=>" ~ value_or_var ~ "," }
+mode       = { _key_mode   ~ "=>" ~ value_or_var ~ "," }
+_key_ensure = _{ "ensure" }
+_key_owner  = _{ "owner" }
+_key_group  = _{ "group" }
+_key_mode   = _{ "mode" }
+value_or_var = { variable | float | integer | string | array | map }
+// Matches floating point numbers: 12.34, -0.56, 1e10, -3.14e-2
+float        = { "-"? ~ ASCII_DIGIT+ ~ "." ~ ASCII_DIGIT+ ~ exponent? }
+exponent     = { ("e" | "E") ~ "-"? ~ ASCII_DIGIT+ }
+// Matches integer numbers: 123, -456
+integer      = { "-"? ~ ASCII_DIGIT+ }
+
+string = { string_literal | string_interp }
+
+// String literal type - we only parse out the string part
+string_literal = { "'" ~ string_text? ~ "'" }
+
+// String interpolation - double quotes
+string_interp = { "\"" ~ string_part* ~ "\"" }
+string_part   = { interpolation | string_text }
+interpolation = { "${" ~ ident ~ "}" }
+string_text   = { (!( "\"" | "${" ) ~ ANY )+ }
+variable     = { "$" ~ ident }
+
+// Array: [ 6, 7, "string", $foo, {...}, [...] ]
+array        = { "[" ~ array_items? ~ "]" }
+array_items  = { value_or_var ~ ("," ~ value_or_var)* }
+
+// Map: { key => value_or_var, ... }
+map          = { "{" ~ map_items? ~ "}" }
+map_items    = { map_item ~ ("," ~ map_item)* }
+map_item     = { map_key ~ "=>" ~ value_or_var }
+map_key      = { ident | string }
+
+ident        = @{ (ASCII_ALPHANUMERIC | "_")+ }
