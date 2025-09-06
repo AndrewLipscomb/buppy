@@ -1,24 +1,12 @@
-#![allow(dead_code)]
+use pest::iterators::Pair;
 
-mod variables;
-
-use pest::{Parser, iterators::Pair};
-use pest_derive::Parser;
-
-use crate::variables::{VariableMap, VariableValue, parse_variable, parse_variable_value};
-
-#[derive(Parser)]
-#[grammar = "dsl.pest"] // grammar file included below
-struct DSLParser;
+use crate::{
+    Rule,
+    variables::{VariableValue, handle_unexpected_parse_case, parse_variable_value},
+};
 
 #[derive(Debug)]
-enum Type {
-    File,
-}
-
-#[derive(Debug)]
-struct FileDesc {
-    typ: Type,
+pub struct FileInput {
     ensure: Option<VariableValue>,
     filename: Option<VariableValue>,
     owner: Option<VariableValue>,
@@ -26,7 +14,7 @@ struct FileDesc {
     mode: Option<VariableValue>,
 }
 
-fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileDesc {
+fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileInput {
     let mut ensure = None;
     let mut filename = None;
     let mut owner = None;
@@ -65,75 +53,28 @@ fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileDesc {
                                                 .into()
                                     }
                                     _ => {
-                                        dbg!(inner);
-                                        panic!("Looking at something I don't expect");
+                                        handle_unexpected_parse_case(inner);
                                     }
                                 }
                             }
                         }
                         _ => {
-                            dbg!(inner);
-                            panic!("Looking at something I don't expect");
+                            handle_unexpected_parse_case(inner);
                         }
                     }
                 }
             }
             _ => {
-                dbg!(inner);
-                panic!("Looking at something I don't expect");
+                handle_unexpected_parse_case(inner);
             }
         }
     }
 
-    FileDesc {
-        typ: Type::File,
+    FileInput {
         ensure,
         filename,
         owner,
         group,
         mode,
     }
-}
-
-fn main() {
-    let input = r#"
-        $user = "bruce"
-
-        file { $name:
-          ensure => "file",
-          owner  => $user,
-          group  => {
-            "hello" => "doggy name is ${user}",
-            chansey => 6
-            },
-          mode   => $mode,
-        }
-    "#;
-
-    let parsed = DSLParser::parse(Rule::program, input)
-        .inspect_err(|e| eprintln!("{:#?}", e))
-        .expect("Failed to parse")
-        .next()
-        .unwrap();
-
-    let mut variable_map = VariableMap::new();
-
-    let mut file = None;
-
-    for inner in parsed.into_inner() {
-        match inner.as_rule() {
-            Rule::variable_decl => {
-                let variable = parse_variable(inner);
-                variable_map.insert(variable.name, variable.value);
-            }
-            Rule::file_decl => file = Some(parse_file(inner)),
-            Rule::EOI => {}
-            _ => {
-                dbg!(inner);
-            }
-        }
-    }
-
-    dbg!(variable_map);
-    dbg!(file);
 }

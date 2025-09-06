@@ -1,25 +1,11 @@
-use std::collections::HashMap;
-
 use pest::iterators::Pair;
 
-use crate::Rule;
-
-pub type VariableArray = Vec<VariableValue>;
-pub type VariableMap = HashMap<String, VariableValue>;
-
-#[derive(Debug, Clone)]
-pub enum VariableValue {
-    Invalid,
-    VariableReference(String),
-    Integer(i64),
-    Unsigned(u64),
-    Float(f64),
-    Boolean(bool),
-    String(String),
-    Interpolation(StringInterpolation),
-    Array(VariableArray),
-    Map(VariableMap),
-}
+use crate::{
+    Rule,
+    variables::{
+        InterpolationToken, StringInterpolation, VariableDecl, VariableMap, VariableValue,
+    },
+};
 
 pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> VariableValue {
     assert_eq!(pair.as_rule(), Rule::value_or_var);
@@ -46,16 +32,9 @@ pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> VariableValue {
         ),
         Rule::map => VariableValue::Map(parse_map(inner)),
         _ => {
-            dbg!(inner);
-            panic!("Looking at something I don't expect");
+            handle_unexpected_parse_case(inner);
         }
     }
-}
-
-#[derive(Debug)]
-pub struct VariableDecl {
-    pub name: String,
-    pub value: VariableValue,
 }
 
 pub fn parse_variable_identifier<'a>(pair: Pair<'a, Rule>) -> String {
@@ -141,8 +120,7 @@ pub fn parse_string<'a>(pair: Pair<'a, Rule>) -> VariableValue {
                             tokens.push(InterpolationToken::Literal(text_literal));
                         }
                         _ => {
-                            dbg!(string_inner);
-                            panic!("Looking at something I don't expect");
+                            handle_unexpected_parse_case(string_inner);
                         }
                     }
                 }
@@ -150,19 +128,12 @@ pub fn parse_string<'a>(pair: Pair<'a, Rule>) -> VariableValue {
             VariableValue::Interpolation(StringInterpolation { tokens })
         }
         _ => {
-            dbg!(inner);
-            panic!("Looking at something I don't expect");
+            handle_unexpected_parse_case(inner);
         }
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct StringInterpolation {
-    pub tokens: Vec<InterpolationToken>,
-}
-
-#[derive(Debug, Clone)]
-pub enum InterpolationToken {
-    Literal(String),
-    Variable(String),
+pub fn handle_unexpected_parse_case<'a>(pair: Pair<'a, Rule>) -> ! {
+    dbg!(pair);
+    panic!("Parsing a value hit an unexpected case");
 }
