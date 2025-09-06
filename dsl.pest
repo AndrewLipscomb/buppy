@@ -5,16 +5,18 @@ statement   = _{ variable_decl | file_decl }
 variable_decl = { variable ~ "=" ~ value_or_var }
 file_decl  = {  "file" ~ "{" ~ filename ~ ":" ~ file_body ~ "}"  }
 file_body  = { ensure ~ (file_prop)* }
-file_prop  = { owner | group | mode }
+file_prop  = { owner | group | mode | content }
 filename  = { variable }
 ensure    = { "ensure" ~ "=>" ~ value_or_var ~ "," }
 owner      = { _key_owner  ~ "=>" ~ value_or_var ~ "," }
 group      = { _key_group  ~ "=>" ~ value_or_var ~ "," }
 mode       = { _key_mode   ~ "=>" ~ value_or_var ~ "," }
+content       = { _key_content   ~ "=>" ~ value_or_var ~ "," }
 _key_ensure = _{ "ensure" }
 _key_owner  = _{ "owner" }
 _key_group  = _{ "group" }
 _key_mode   = _{ "mode" }
+_key_content   = _{ "content" }
 value_or_var = { variable | float | integer | string | array | map }
 // Matches floating point numbers: 12.34, -0.56, 1e10, -3.14e-2
 float        = { "-"? ~ ASCII_DIGIT+ ~ "." ~ ASCII_DIGIT+ ~ exponent? }

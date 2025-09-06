@@ -6,20 +6,22 @@ use crate::{
 };
 
 #[derive(Debug)]
-pub struct FileInput {
-    ensure: Option<VariableValue>,
-    filename: Option<VariableValue>,
-    owner: Option<VariableValue>,
-    group: Option<VariableValue>,
-    mode: Option<VariableValue>,
+pub struct FileParseInput {
+    pub ensure: Option<VariableValue>,
+    pub filename: Option<VariableValue>,
+    pub owner: Option<VariableValue>,
+    pub group: Option<VariableValue>,
+    pub mode: Option<VariableValue>,
+    pub content: Option<VariableValue>,
 }
 
-fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileInput {
+fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileParseInput {
     let mut ensure = None;
     let mut filename = None;
     let mut owner = None;
     let mut group = None;
     let mut mode = None;
+    let mut content = None;
 
     for inner in pair.into_inner() {
         match inner.as_rule() {
@@ -52,6 +54,11 @@ fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileInput {
                                             parse_variable_value(inner.into_inner().next().unwrap())
                                                 .into()
                                     }
+                                    Rule::content => {
+                                        content =
+                                            parse_variable_value(inner.into_inner().next().unwrap())
+                                                .into()
+                                    }
                                     _ => {
                                         handle_unexpected_parse_case(inner);
                                     }
@@ -70,11 +77,12 @@ fn parse_file<'a>(pair: Pair<'a, Rule>) -> FileInput {
         }
     }
 
-    FileInput {
+    FileParseInput {
         ensure,
         filename,
         owner,
         group,
         mode,
+        content,
     }
 }
