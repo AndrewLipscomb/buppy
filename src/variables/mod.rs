@@ -1,3 +1,4 @@
+pub mod parse_input;
 pub mod parse_resource;
 pub mod parse_variable;
 pub mod parsing;
