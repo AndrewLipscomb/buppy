@@ -11,6 +11,8 @@ use crate::{
 pub enum Error {
     #[error("DSL failed to parse the input - {}", .0)]
     DslParse(Box<dyn std::error::Error>),
+    #[error("No root object")]
+    NoRoot,
 }
 
 #[derive(Debug, Clone)]
@@ -20,14 +22,16 @@ pub struct ParsedResources {
 }
 
 pub fn parse_input(input: &str) -> Result<ParsedResources, Error> {
-    let parsed =
-        DSLParser::parse(Rule::program, input).map_err(|e| Error::DslParse(Box::new(e)))?;
+    let root = DSLParser::parse(Rule::program, input)
+        .map_err(|e| Error::DslParse(Box::new(e)))?
+        .next()
+        .ok_or_else(|| Error::NoRoot)?;
 
     let mut variables = VariableMap::new();
 
     let mut resources: Vec<ResourceInput> = vec![];
 
-    for inner in parsed {
+    for inner in root.into_inner() {
         match inner.as_rule() {
             Rule::variable_decl => {
                 let variable = parse_variable(inner);

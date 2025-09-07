@@ -6,7 +6,7 @@ use crate::resources::resource_name;
 pub enum Error {
     #[error("Failed to create resource name - {}", .0)]
     ResourceName(#[from] resource_name::Error),
-    #[error("Ensure enumeration {} cannot be parsed", .0)]
+    #[error("Ensure enumeration '{}' cannot be parsed", .0)]
     ParseEnsure(String),
     #[error("Mode {} cannot be parsed into a mode format", .0)]
     ParseMode(String),

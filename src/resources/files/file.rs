@@ -123,21 +123,21 @@ impl FileCurrentState {
         if let FileCurrentState::Present { owner, .. } = self {
             return *owner != new_value;
         }
-        false
+        true
     }
 
     pub fn group_different(&self, new_value: u32) -> bool {
         if let FileCurrentState::Present { group, .. } = self {
             return *group != new_value;
         }
-        false
+        true
     }
 
     pub fn mode_different(&self, new_value: u32) -> bool {
         if let FileCurrentState::Present { mode, .. } = self {
             return *mode != new_value;
         }
-        false
+        true
     }
 
     pub fn content_different(&self, new_content: &String) -> bool {
@@ -145,6 +145,6 @@ impl FileCurrentState {
             let new_content_bytes = new_content.as_bytes();
             return content != new_content_bytes;
         }
-        false
+        true
     }
 }

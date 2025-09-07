@@ -1,6 +1,4 @@
-use crate::variables::{
-    StringInterpolation, VariableMap, VariableValue, values::InterpolationError,
-};
+use crate::variables::{VariableMap, VariableValue, values::InterpolationError};
 use thiserror::Error;
 
 #[derive(Debug, Error)]

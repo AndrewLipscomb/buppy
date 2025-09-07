@@ -8,7 +8,10 @@ use crate::{
 };
 
 pub fn parse_variable_value<'a>(pair: Pair<'a, Rule>) -> VariableValue {
-    assert_eq!(pair.as_rule(), Rule::value_or_var);
+    let pair_rule = pair.as_rule();
+    if pair_rule != Rule::value_or_var && pair_rule != Rule::resource_name {
+        panic!("Unexpected rule type for variable parsing");
+    }
     let inner = pair.into_inner().next().expect("No variable or var");
     match inner.as_rule() {
         Rule::ident => VariableValue::VariableReference(inner.as_str().trim().to_string()),

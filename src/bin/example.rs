@@ -2,16 +2,16 @@ use peg_parser::variables::parse_input::{ParsedResources, parse_input};
 
 fn main() {
     let input = r#"
-        $user = "bruce"
+        $user = "andrew"
+        $mode = "0664"
+        $name = "test_file"
 
-        file { $name:
-          ensure => "file",
+        file { "/tmp/${name}":
+          ensure => "present",
           owner  => $user,
-          group  => {
-            "hello" => "doggy name is ${user}",
-            chansey => 6
-            },
+          group  => "andrew",
           mode   => $mode,
+          content => 'wiggle wiggle woo',
         }
     "#;
 
